@@ -1,6 +1,6 @@
 "use client"
 
-import { Check, FileText, ListChecks, Pencil, RotateCcw, ShieldCheck, Sparkles, Trash2 } from "lucide-react"
+import { Check, FileText, Info, ListChecks, Pencil, RotateCcw, ShieldCheck, Sparkles, Trash2 } from "lucide-react"
 import { useEffect, useRef } from "react"
 import { useMeetingAnalysis } from "../hooks/useMeetingAnalysis"
 import { example, MAX_LENGTH } from "../lib/meeting"
@@ -8,7 +8,7 @@ import { ExportActions } from "./ExportActions"
 import { Results } from "./Results"
 
 export function MeetingWorkspace() {
-  const { text, updateText, validation, state, busy, ready, blocked, retryAt, submit } = useMeetingAnalysis()
+  const { text, updateText, clear, validation, state, busy, ready, blocked, retryAt, submit } = useMeetingAnalysis()
   const results = useRef<HTMLElement>(null)
   const input = useRef<HTMLTextAreaElement>(null)
   const loadingScroll = useRef<number | null>(null)
@@ -43,8 +43,8 @@ export function MeetingWorkspace() {
       }}>
         <div className="panel-title">
           <h2><label htmlFor="transcript">Расшифровка</label></h2>
-          {text ?
-            <button type="button" className="quiet" disabled={busy} onClick={() => updateText("")}>
+          {text || dirty ?
+            <button type="button" className="quiet" disabled={busy} onClick={clear}>
               <Trash2 />Очистить
             </button> :
             <button type="button" className="quiet accent" onClick={() => updateText(example)}>
@@ -74,10 +74,10 @@ export function MeetingWorkspace() {
       <section ref={results} className="panel result-panel" aria-labelledby="results-title">
         <div className="panel-title">
           <h2 id="results-title">Итоги</h2>
-          {state.kind === "success" && !dirty && <ExportActions meeting={state.result} />}
+          {state.kind === "success" && <ExportActions meeting={state.result} />}
         </div>
         <div className="sr-only" role="status">
-          {busy ? "Анализируем встречу" : state.kind === "success" ? "Итоги готовы" : ""}
+          {busy ? "Анализируем встречу" : ready ? "Итоги готовы" : ""}
         </div>
         {state.kind === "idle" && (
           <div className="centered">
@@ -89,7 +89,15 @@ export function MeetingWorkspace() {
         {busy && <Results />}
         {state.kind === "success" && (
           <>
-            {dirty && <p className="notice">Текст изменился. Обновите итоги перед экспортом.</p>}
+            {dirty && (
+              <div className="notice">
+                <Info aria-hidden="true" />
+                <p role="status">Текст изменён. Итоги относятся к предыдущей версии расшифровки.</p>
+                <button type="button" onClick={() => updateText(state.source)}>
+                  Восстановить текст
+                </button>
+              </div>
+            )}
             <div className="result-content"><Results meeting={state.result} /></div>
           </>
         )}

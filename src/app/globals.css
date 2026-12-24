@@ -152,7 +152,25 @@ h3 { display: flex; align-items: center; gap: 10px; margin: 30px 0 12px; font-si
 h3 svg { width: 21px; height: 21px; color: var(--violet) }
 hr { margin-top: 25px; border-color: var(--line) }
 .count { background: #f0ebff; color: var(--violet); font-size: 14px; padding: 1px 7px; border-radius: 12px }
-.notice { padding: 10px; border-radius: 8px; background: #fffae7; color: #825314; margin-top: 14px; font-size: 14px }
+.notice {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 0 10px;
+  padding: 12px 14px;
+  margin-top: 16px;
+  border-radius: 10px;
+  background: #f3f0ff;
+  color: #493c70;
+  font-size: 14px;
+}
+.notice svg { color: var(--violet); align-self: start; margin-top: 2px }
+.notice button { color: #5127c9; font-weight: 600 }
+.notice button:hover { text-decoration: underline; text-underline-offset: 3px }
+@media (max-width: 540px), (min-width: 861px) and (max-width: 1110px) {
+  .notice { grid-template-columns: auto 1fr; padding-bottom: 6px }
+  .notice button { grid-column: 2; justify-self: start; min-height: 40px }
+}
 .task { display: flex; gap: 15px; align-items: center; padding: 18px 0; transition: background-color .15s }
 .task + .task { border-top: 1px solid var(--line) }
 .task:last-child { padding-bottom: 4px }

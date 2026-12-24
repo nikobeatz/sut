@@ -23,7 +23,7 @@ export function useMeetingAnalysis() {
   const [state, setState] = useState<State>({ kind: "idle" })
   const [retryAt, setRetryAt] = useState(0)
   const busy = state.kind === "loading"
-  const ready = state.kind === "success" && state.source === text.trim()
+  const ready = state.kind === "success" && state.source.trim() === text.trim()
   const editRequired = state.kind === "error" && state.editRequired
   const blocked = busy || ready || retryAt > 0 || !!editRequired
 
@@ -36,9 +36,14 @@ export function useMeetingAnalysis() {
   function updateText(value: string) {
     setText(value)
     setValidation("")
-    if (!value || (state.kind === "error" && value.trim() !== text.trim())) {
+    if (state.kind === "error" && value.trim() !== text.trim()) {
       setState({ kind: "idle" })
     }
+  }
+
+  function clear() {
+    updateText("")
+    setState({ kind: "idle" })
   }
 
   async function submit() {
@@ -74,7 +79,7 @@ export function useMeetingAnalysis() {
           editRequired: ["INVALID_INPUT", "INPUT_TOO_LONG", "IRRELEVANT_INPUT"].includes(code),
         })
       } else {
-        setState({ kind: "success", result: parsed.data, source: transcript })
+        setState({ kind: "success", result: parsed.data, source: text })
       }
     } catch {
       const message = signal.aborted ? errors.TIMEOUT : "Проверьте подключение к интернету и попробуйте ещё раз."
@@ -82,5 +87,5 @@ export function useMeetingAnalysis() {
     }
   }
 
-  return { text, updateText, validation, state, busy, ready, blocked, retryAt, submit }
+  return { text, updateText, clear, validation, state, busy, ready, blocked, retryAt, submit }
 }

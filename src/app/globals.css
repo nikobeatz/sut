@@ -17,7 +17,7 @@
   --line: #e0e2eb;
   --violet: #6038e8;
   --page: #f7f8fb;
-  --height: clamp(530px, 100dvh - 196px, 820px);
+  --height: clamp(530px, 100dvh - 129px, 880px);
 }
 body {
   background: var(--page);
@@ -38,7 +38,8 @@ header { background: white; border-bottom: 1px solid var(--line); padding-block:
   letter-spacing: -.04em;
 }
 .tagline { color: var(--secondary); border-left: 1px solid var(--line); margin-left: 20px; padding-left: 20px }
-footer { margin-top: auto; padding: 18px 0; border-top: 1px solid var(--line); color: var(--secondary); font-size: 14px }
+.privacy { display: flex; align-items: flex-start; gap: 8px; color: var(--secondary); font-size: 13px; line-height: 1.4 }
+.privacy svg { width: 16px; height: 16px; margin-top: 1px }
 svg { width: 18px; height: 18px; flex-shrink: 0; stroke-width: 1.7 }
 button {
   display: inline-flex;
@@ -51,7 +52,11 @@ button {
   min-height: 34px;
 }
 button:focus-visible { outline: 3px solid #977bfd; outline-offset: 3px }
-button:disabled { opacity: .63; cursor: wait }
+button:disabled { opacity: .65; cursor: not-allowed }
+button[aria-busy=true] { cursor: wait }
+.primary[data-ready=true] { background: #efeaff; color: #5231bf; opacity: 1; cursor: default }
+.action[data-copied=true] { color: #146445; border-color: #9ed5bc; background: #ebfaf2 }
+.action[data-copied=true] button:hover { color: inherit; background: #ddf5e9 }
 .quiet { color: var(--secondary); font-size: 15px; font-weight: 450 }
 .quiet:hover, .accent { color: var(--violet) }
 .primary {
@@ -75,7 +80,7 @@ button.action, .action button { padding: 6px 10px }
 .action button { border-radius: 7px }
 .action button + button { padding-left: 4px; padding-right: 7px }
 .action svg { width: 16px; height: 16px }
-button.action:hover, .action button:hover, .options button:hover { background: #f2f1fa; color: var(--violet) }
+button.action:enabled:hover, .action button:hover, .options button:hover { background: #f2f1fa; color: var(--violet) }
 
 .workspace {
   display: grid;
@@ -148,20 +153,39 @@ h3 svg { width: 21px; height: 21px; color: var(--violet) }
 hr { margin-top: 25px; border-color: var(--line) }
 .count { background: #f0ebff; color: var(--violet); font-size: 14px; padding: 1px 7px; border-radius: 12px }
 .notice { padding: 10px; border-radius: 8px; background: #fffae7; color: #825314; margin-top: 14px; font-size: 14px }
-.task { display: flex; gap: 15px; align-items: center; padding: 18px 0; border-bottom: 1px solid var(--line) }
+.task { display: flex; gap: 15px; align-items: center; padding: 18px 0; transition: background-color .15s }
+.task + .task { border-top: 1px solid var(--line) }
+.task:last-child { padding-bottom: 4px }
+@media (hover: hover) {
+  .result-content .task:hover { background-color: #f9f8ff }
+}
 .task strong { font-weight: 610 }
 .avatar { display: grid; place-items: center; border-radius: 50%; width: 42px; height: 42px; flex-shrink: 0; background: #f0ebff; color: #5127c9; font-weight: 600 }
-.task:nth-child(3n+2) .avatar { background-color: #e6f0ff; color: #224fa4 }
-.task:nth-child(3n) .avatar { background-color: #ffebdc; color: #854522 }
+.avatar.unassigned { background: #eef0f4; color: var(--secondary); position: relative }
+.unassigned svg { margin-right: 4px }
+.unassigned::after { content: "?"; position: absolute; top: 16%; left: 61%; font-size: 12px; font-weight: 650 }
 .meta, .meta span { display: flex; gap: 6px; align-items: center; color: var(--secondary); font-size: 14px }
 .meta { flex-wrap: wrap; margin-top: 3px; column-gap: 14px }
 .meta svg { width: 15px }
 button.quote { padding: 8px; color: var(--secondary) }
 .quote svg { fill: currentColor; stroke: none; transform: rotate(180deg) }
-.shimmer { background-image: linear-gradient(110deg,#ede7ff 12%,#d1e4ff 33%,#f9dffa 50%,#ede7ff 62%); background-size: 250% 100%; animation: sweep 2.8s linear infinite }
+.shimmer {
+  background-image: linear-gradient(110deg, #e9e3ff 15%, #c3ddff 40%, #f8d3f6 55%, #e9e3ff 80%);
+  background-size: 220% 100%;
+  animation: sweep 2.8s ease-in-out infinite alternate;
+}
 div.shimmer { height: 15px; border-radius: 10px }
-@keyframes sweep { from {background-position: 100%} to {background-position: 0} }
-@media (prefers-reduced-motion: reduce) { .shimmer { animation: none } }
+@keyframes sweep { from { background-position: 100% } to { background-position: 0 } }
+@keyframes reveal { from { opacity: 0; transform: translateY(4px) } }
+@media (prefers-reduced-motion: no-preference) {
+  .result-content { animation: reveal .2s ease-out }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shimmer { animation: none; background-position: 50% }
+}
+@media (pointer: coarse), (max-width: 860px) {
+  button.quote { min-width: 44px; min-height: 44px }
+}
 
 .popup {
   margin: auto;
@@ -198,7 +222,7 @@ div.shimmer { height: 15px; border-radius: 10px }
   .centered { padding-block: 28px }
 }
 @media (max-width: 540px) {
-  .quiet, footer { font-size: 13px }
+  .quiet { font-size: 13px }
   .brand { font-size: 23px; padding-left: 32px; background-size: 25px }
   .panel { padding: 15px }
   .task { gap: 9px }

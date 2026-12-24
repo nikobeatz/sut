@@ -39,7 +39,7 @@ export function ExportActions({ meeting }: { meeting: Meeting }) {
   const copied = feedback === "Скопировано"
   return (
     <div className="flex items-center gap-2 relative">
-      <div className="action">
+      <div className="action" data-copied={copied}>
         <button onClick={() => copy("txt")}>
           {copied ? <Check /> : <Copy />} {copied ? feedback : "Копировать"}
         </button>

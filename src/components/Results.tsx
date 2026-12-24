@@ -16,8 +16,8 @@ export function Results({ meeting }: { meeting?: Meeting }) {
       <ul>
         {meeting ? meeting.tasks.map(({ title, assignee, dueDate, sourceQuote }, index) => (
           <li key={index} className="task">
-            <span className="avatar" aria-hidden="true">
-              {assignee ? assignee[0].toUpperCase() : <UserRound />}
+            <span className={assignee ? "avatar" : "avatar unassigned"} aria-hidden="true">
+              {assignee ? Array.from(assignee)[0].toUpperCase() : <UserRound />}
             </span>
             <div className="flex-1 min-w-0">
               <strong>{title}</strong>

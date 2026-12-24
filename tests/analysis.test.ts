@@ -113,3 +113,23 @@ describe("exports", () => {
     expect(formatMeeting({ ...meeting, tasks: [] }, "md")).toContain("## Задачи\n\nЗадачи не обсуждались.")
   })
 })
+
+describe("production request limit", () => {
+  it("reports when a request can be retried without calling the provider again", async () => {
+    vi.stubEnv("NODE_ENV", "production")
+    vi.useFakeTimers()
+    try {
+      const provider = mockModel(JSON.stringify(meeting))
+      for (let i = 0; i < 5; i++) expect((await post(transcript)).status).toBe(200)
+      vi.advanceTimersByTime(15_000)
+      const blocked = await post(transcript)
+      expect(blocked.status).toBe(429)
+      expect(blocked.headers.get("Retry-After")).toBe("45")
+      expect(provider).toHaveBeenCalledTimes(5)
+      vi.advanceTimersByTime(45_000)
+      expect((await post(transcript)).status).toBe(200)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+})

@@ -1,6 +1,6 @@
 "use client"
 
-import { FileText, ListChecks, RotateCcw, Sparkles, Trash2 } from "lucide-react"
+import { Check, FileText, ListChecks, Pencil, RotateCcw, ShieldCheck, Sparkles, Trash2 } from "lucide-react"
 import { useEffect, useRef } from "react"
 import { useMeetingAnalysis } from "../hooks/useMeetingAnalysis"
 import { example, MAX_LENGTH } from "../lib/meeting"
@@ -8,16 +8,31 @@ import { ExportActions } from "./ExportActions"
 import { Results } from "./Results"
 
 export function MeetingWorkspace() {
-  const { text, updateText, validation, state, busy, submit } = useMeetingAnalysis()
+  const { text, updateText, validation, state, busy, ready, blocked, retryAt, submit } = useMeetingAnalysis()
   const results = useRef<HTMLElement>(null)
-  const dirty = state.kind === "success" && state.source !== text.trim()
+  const input = useRef<HTMLTextAreaElement>(null)
+  const loadingScroll = useRef<number | null>(null)
+  const dirty = state.kind === "success" && !ready
+  const retry = state.kind === "error" && !state.editRequired
+  const retryTime = retryAt ? new Date(retryAt).toLocaleTimeString("ru-RU") : ""
+  const action = busy ? "Анализируем…" : ready ? "Итоги готовы" :
+    retryAt ? "Повторить после " + retryTime : retry ? "Повторить" :
+    dirty ? "Обновить итоги" : "Подвести итоги"
   const counter = (n: number) => n.toLocaleString("ru-RU")
 
   useEffect(() => {
-    if (busy && window.matchMedia("(max-width: 860px)").matches) {
+    if (!window.matchMedia("(max-width: 860px)").matches) return
+    if (state.kind === "loading") {
+      results.current?.scrollIntoView({ block: "start" })
+      loadingScroll.current = window.scrollY
+      return
+    }
+    // A long result can scroll farther than the skeleton. Respect manual scrolling.
+    if (state.kind === "success" && loadingScroll.current === window.scrollY) {
       results.current?.scrollIntoView({ block: "start" })
     }
-  }, [busy])
+    loadingScroll.current = null
+  }, [state.kind])
 
   return (
     <main className="wrap workspace">
@@ -37,7 +52,7 @@ export function MeetingWorkspace() {
             </button>}
         </div>
         <div className="editor" data-invalid={!!validation}>
-          <textarea id="transcript" value={text} readOnly={busy}
+          <textarea ref={input} id="transcript" value={text} readOnly={busy}
             onChange={event => updateText(event.target.value)}
             aria-invalid={!!validation} aria-describedby="validation"
             placeholder="Вставьте текст встречи или заметки…" />
@@ -46,9 +61,15 @@ export function MeetingWorkspace() {
             <span className={text.length > MAX_LENGTH ? "error" : ""}>{counter(text.length)} / {counter(MAX_LENGTH)}</span>
           </div>
         </div>
-        <button className="primary" disabled={busy}>
-          <Sparkles />{busy ? "Анализируем…" : dirty ? "Обновить итоги" : "Подвести итоги"}
-        </button>
+        <div className="grid gap-3">
+          <button className="primary" disabled={blocked} data-ready={ready} aria-busy={busy}
+            aria-describedby="privacy">
+            {ready ? <Check /> : retry ? <RotateCcw /> : <Sparkles />}{action}
+          </button>
+          <p id="privacy" className="privacy">
+            <ShieldCheck />Текст обрабатывается DeepSeek. Не добавляйте конфиденциальные данные.
+          </p>
+        </div>
       </form>
       <section ref={results} className="panel result-panel" aria-labelledby="results-title">
         <div className="panel-title">
@@ -69,14 +90,22 @@ export function MeetingWorkspace() {
         {state.kind === "success" && (
           <>
             {dirty && <p className="notice">Текст изменился. Обновите итоги перед экспортом.</p>}
-            <Results meeting={state.result} />
+            <div className="result-content"><Results meeting={state.result} /></div>
           </>
         )}
         {state.kind === "error" && (
           <div className="centered">
             <strong>Не удалось подвести итоги</strong>
             <p role="alert">{state.message}</p>
-            <button className="action mt-5" onClick={submit}><RotateCcw />Повторить</button>
+            {state.editRequired ? (
+              <button className="action mt-5" onClick={() => input.current?.focus()}>
+                <Pencil />Исправить текст
+              </button>
+            ) : (
+              <button className="action mt-5" onClick={submit} disabled={blocked}>
+                <RotateCcw />{action}
+              </button>
+            )}
           </div>
         )}
       </section>

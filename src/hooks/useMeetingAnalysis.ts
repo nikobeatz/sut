@@ -1,11 +1,11 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { MAX_LENGTH, meetingSchema, type Meeting } from "../lib/meeting"
 
 const errors: Record<string, string> = {
   INVALID_INPUT: "Введите текст встречи.",
   INPUT_TOO_LONG: "Текст слишком длинный. Разделите его на части.",
   IRRELEVANT_INPUT: "Не удалось найти обсуждение. Вставьте расшифровку или рабочие заметки.",
-  RATE_LIMITED: "Лимит запросов исчерпан. Повторите попытку позже.",
+  RATE_LIMITED: "Лимит запросов исчерпан.",
   NOT_CONFIGURED: "Сервис пока не настроен. Для локального запуска добавьте DEEPSEEK_API_KEY в .env.local и перезапустите приложение.",
   INVALID_AI_RESPONSE: "Не удалось разобрать ответ модели. Попробуйте ещё раз.",
   SERVICE_UNAVAILABLE: "Сервис анализа временно недоступен. Попробуйте позже.",
@@ -14,23 +14,35 @@ const errors: Record<string, string> = {
 
 type State =
   | { kind: "idle" | "loading" }
-  | { kind: "error"; message: string }
+  | { kind: "error"; message: string; editRequired?: boolean }
   | { kind: "success"; result: Meeting; source: string }
 
 export function useMeetingAnalysis() {
   const [text, setText] = useState("")
   const [validation, setValidation] = useState("")
   const [state, setState] = useState<State>({ kind: "idle" })
+  const [retryAt, setRetryAt] = useState(0)
   const busy = state.kind === "loading"
+  const ready = state.kind === "success" && state.source === text.trim()
+  const editRequired = state.kind === "error" && state.editRequired
+  const blocked = busy || ready || retryAt > 0 || !!editRequired
+
+  useEffect(() => {
+    if (!retryAt) return
+    const timer = setTimeout(() => setRetryAt(0), Math.max(0, retryAt - Date.now()))
+    return () => clearTimeout(timer)
+  }, [retryAt])
 
   function updateText(value: string) {
     setText(value)
     setValidation("")
-    if (!value || state.kind === "error") setState({ kind: "idle" })
+    if (!value || (state.kind === "error" && value.trim() !== text.trim())) {
+      setState({ kind: "idle" })
+    }
   }
 
   async function submit() {
-    if (busy) return
+    if (blocked) return
     const transcript = text.trim()
     if (!transcript || text.length > MAX_LENGTH) {
       setValidation(!transcript ? errors.INVALID_INPUT : errors.INPUT_TOO_LONG)
@@ -46,10 +58,21 @@ export function useMeetingAnalysis() {
         signal,
       })
       const data = await response.json().catch(() => null)
+      if (response.status === 429) {
+        const seconds = Number(response.headers.get("Retry-After"))
+        const wait = Number.isFinite(seconds) && seconds > 0 ? seconds : 60
+        setRetryAt(Date.now() + wait * 1000)
+        setState({ kind: "error", message: errors.RATE_LIMITED })
+        return
+      }
       const parsed = meetingSchema.safeParse(data)
       if (!response.ok || !parsed.success) {
         const code = response.ok ? "INVALID_AI_RESPONSE" : data?.code
-        setState({ kind: "error", message: errors[code] ?? errors.SERVICE_UNAVAILABLE })
+        setState({
+          kind: "error",
+          message: errors[code] ?? errors.SERVICE_UNAVAILABLE,
+          editRequired: ["INVALID_INPUT", "INPUT_TOO_LONG", "IRRELEVANT_INPUT"].includes(code),
+        })
       } else {
         setState({ kind: "success", result: parsed.data, source: transcript })
       }
@@ -59,5 +82,5 @@ export function useMeetingAnalysis() {
     }
   }
 
-  return { text, updateText, validation, state, busy, submit }
+  return { text, updateText, validation, state, busy, ready, blocked, retryAt, submit }
 }

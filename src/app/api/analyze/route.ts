@@ -7,12 +7,17 @@ function error(code: string, status: number) {
 
 // Local to this process. A hosting-level quota is still needed for a public demo.
 const calls: number[] = []
-function overLimit() {
+function reserveCall() {
   const now = Date.now()
   while (calls.length && calls[0] <= now - 86_400_000) calls.shift()
-  if (calls.length >= 200 || (calls.at(-5) ?? 0) > now - 60_000) return true
+  const minuteStart = calls.at(-5)
+  const dailyReset = calls.length >= 200 ? calls[0] + 86_400_000 : 0
+  const minuteReset = minuteStart === undefined ? 0 : minuteStart + 60_000
+  const reset = Math.max(dailyReset, minuteReset)
+  if (reset > now) return Math.ceil((reset - now) / 1000)
+
   calls.push(now)
-  return false
+  return 0
 }
 
 export async function POST(request: Request) {
@@ -31,8 +36,12 @@ export async function POST(request: Request) {
 
   const key = process.env.DEEPSEEK_API_KEY
   if (!key) return error("NOT_CONFIGURED", 503)
-  if (process.env.NODE_ENV === "production" && overLimit()) {
-    return error("RATE_LIMITED", 429)
+  const retryAfter = process.env.NODE_ENV === "production" ? reserveCall() : 0
+  if (retryAfter) {
+    return Response.json({ code: "RATE_LIMITED" }, {
+      status: 429,
+      headers: { "Retry-After": String(retryAfter) },
+    })
   }
 
   const timeout = AbortSignal.timeout(30_000)

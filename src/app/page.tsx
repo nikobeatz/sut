@@ -1,4 +1,4 @@
-import { CircleHelp, ShieldCheck } from "lucide-react"
+import { CircleHelp } from "lucide-react"
 import { MeetingWorkspace } from "../components/MeetingWorkspace"
 
 export default function Home() {
@@ -20,9 +20,6 @@ export default function Home() {
         </div>
       </header>
       <MeetingWorkspace />
-      <footer>
-        <div className="wrap flex gap-2"><ShieldCheck />Текст отправляется в DeepSeek для анализа. Не добавляйте конфиденциальные данные.</div>
-      </footer>
     </>
   )
 }

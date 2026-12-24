@@ -1,0 +1,211 @@
+@import "tailwindcss";
+
+@font-face {
+  font-family: Medeo;
+  src: url(/fonts/MedeoSans.woff2) format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: MedeoMono;
+  src: url(/fonts/MedeoMono.woff2) format("woff2");
+  font-display: swap;
+}
+:root {
+  --ink: #191820;
+  --secondary: #606171;
+  --line: #e0e2eb;
+  --violet: #6038e8;
+  --page: #f7f8fb;
+  --height: clamp(530px, 100dvh - 196px, 820px);
+}
+body {
+  background: var(--page);
+  color: var(--ink);
+  font: 16px/1.5 Medeo, Arial, sans-serif;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+.wrap { width: min(1280px, 94%); margin-inline: auto }
+header { background: white; border-bottom: 1px solid var(--line); padding-block: 17px }
+.brand {
+  background: url(./icon.svg) left center/31px no-repeat;
+  padding-left: 41px;
+  font-size: 27px;
+  line-height: 1.25;
+  font-weight: 760;
+  letter-spacing: -.04em;
+}
+.tagline { color: var(--secondary); border-left: 1px solid var(--line); margin-left: 20px; padding-left: 20px }
+footer { margin-top: auto; padding: 18px 0; border-top: 1px solid var(--line); color: var(--secondary); font-size: 14px }
+svg { width: 18px; height: 18px; flex-shrink: 0; stroke-width: 1.7 }
+button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  cursor: pointer;
+  transition: background-color .18s, color .18s;
+  font-weight: 500;
+  min-height: 34px;
+}
+button:focus-visible { outline: 3px solid #977bfd; outline-offset: 3px }
+button:disabled { opacity: .63; cursor: wait }
+.quiet { color: var(--secondary); font-size: 15px; font-weight: 450 }
+.quiet:hover, .accent { color: var(--violet) }
+.primary {
+  background: var(--violet);
+  color: white;
+  min-height: 48px;
+  border-radius: 10px;
+  font-weight: 600;
+  gap: 11px;
+}
+.primary:enabled:hover { background: #4c27ce }
+.primary svg { width: 21px; height: 21px }
+.action {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-size: 14px;
+}
+button.action, .action button { padding: 6px 10px }
+.action button { border-radius: 7px }
+.action button + button { padding-left: 4px; padding-right: 7px }
+.action svg { width: 16px; height: 16px }
+button.action:hover, .action button:hover, .options button:hover { background: #f2f1fa; color: var(--violet) }
+
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, .88fr) minmax(0, 1.12fr);
+  align-items: start;
+  gap: 22px;
+  margin-block: 30px;
+}
+.panel {
+  display: flex;
+  flex-direction: column;
+  padding: clamp(18px, 2vw, 28px);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: white;
+  min-height: var(--height);
+  overflow-wrap: anywhere;
+}
+.panel-title { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; min-height: 36px }
+h2 { font-size: 24px; letter-spacing: -.035em; font-weight: 675 }
+.input-panel { height: var(--height); gap: 20px }
+@media (min-width: 861px) and (min-height: 590px) {
+  .input-panel { position: sticky; top: 20px }
+}
+.editor {
+  border-radius: 11px;
+  border: 1px solid #d5d7e2;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.editor:focus-within { border-color: #8969ff; box-shadow: 0 0 0 3px #f0eeff }
+.editor[data-invalid=true] { border-color: #c73646 }
+textarea { resize: none; flex: 1; padding: 17px; line-height: 1.6; outline: none; min-height: 0 }
+textarea::placeholder { color: #777987 }
+.editor-info {
+  padding: 8px 14px;
+  color: var(--secondary);
+  font: 13px/1.6 MedeoMono, monospace;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.editor-info span:last-child { white-space: nowrap }
+#validation, .error, .copy-error { color: #b31f3b; font-family: Medeo, sans-serif }
+.copy-error { position: absolute; top: 105%; background: white; font-size: 14px; padding: 8px; z-index: 1 }
+.centered { text-align: center; margin: auto; padding-block: 42px; max-width: 345px }
+.centered strong { font-size: 23px; font-weight: 650; letter-spacing: -.035em }
+.centered p { color: var(--secondary); margin-top: 8px; line-height: 1.55 }
+.illustration { position: relative; width: 114px; height: 105px; margin: 0 auto 28px; color: var(--violet) }
+.illustration::before, .illustration svg:first-child {
+  content: "";
+  position: absolute;
+  left: 12px;
+  top: 8px;
+  width: 70px;
+  height: 88px;
+  background: white;
+  border: 1px solid #bcaaff;
+  border-radius: 9px;
+  transform: rotate(-15deg);
+  box-shadow: 0 4px 34px #6741ed23;
+}
+.illustration svg:first-child { left: 32px; top: 17px; transform: rotate(9deg); padding: 10px; stroke-width: .8 }
+.illustration svg:last-child { position: absolute; right: 0; top: -8px; width: 24px; height: 24px; fill: #f0ecff }
+
+h3 { display: flex; align-items: center; gap: 10px; margin: 30px 0 12px; font-size: 19px; font-weight: 640; letter-spacing: -.025em }
+h3 svg { width: 21px; height: 21px; color: var(--violet) }
+hr { margin-top: 25px; border-color: var(--line) }
+.count { background: #f0ebff; color: var(--violet); font-size: 14px; padding: 1px 7px; border-radius: 12px }
+.notice { padding: 10px; border-radius: 8px; background: #fffae7; color: #825314; margin-top: 14px; font-size: 14px }
+.task { display: flex; gap: 15px; align-items: center; padding: 18px 0; border-bottom: 1px solid var(--line) }
+.task strong { font-weight: 610 }
+.avatar { display: grid; place-items: center; border-radius: 50%; width: 42px; height: 42px; flex-shrink: 0; background: #f0ebff; color: #5127c9; font-weight: 600 }
+.task:nth-child(3n+2) .avatar { background-color: #e6f0ff; color: #224fa4 }
+.task:nth-child(3n) .avatar { background-color: #ffebdc; color: #854522 }
+.meta, .meta span { display: flex; gap: 6px; align-items: center; color: var(--secondary); font-size: 14px }
+.meta { flex-wrap: wrap; margin-top: 3px; column-gap: 14px }
+.meta svg { width: 15px }
+button.quote { padding: 8px; color: var(--secondary) }
+.quote svg { fill: currentColor; stroke: none; transform: rotate(180deg) }
+.shimmer { background-image: linear-gradient(110deg,#ede7ff 12%,#d1e4ff 33%,#f9dffa 50%,#ede7ff 62%); background-size: 250% 100%; animation: sweep 2.8s linear infinite }
+div.shimmer { height: 15px; border-radius: 10px }
+@keyframes sweep { from {background-position: 100%} to {background-position: 0} }
+@media (prefers-reduced-motion: reduce) { .shimmer { animation: none } }
+
+.popup {
+  margin: auto;
+  padding: 16px;
+  max-width: min(335px, 90vw);
+  max-height: 60vh;
+  overflow-wrap: anywhere;
+  color: var(--ink);
+  font-size: 15px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 8px 36px #20144920;
+}
+.popup p, blockquote { margin-top: 8px; color: var(--secondary); white-space: pre-line }
+.options { width: 205px; padding: 6px }
+.options button { justify-content: space-between; width: 100%; padding: 8px; border-radius: 6px }
+.options small { color: var(--secondary) }
+@supports (position-area: bottom) {
+  .popup {
+    margin: 7px 0;
+    inset: auto;
+    position-area: bottom span-left;
+    justify-self: end;
+    position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+  }
+  .citation { position-area: top span-left }
+}
+@media (max-width: 860px) {
+  .workspace { grid-template-columns: minmax(0, 1fr); gap: 16px; margin-block: 18px }
+  .input-panel { height: clamp(360px, 60dvh, 550px); min-height: 0; gap: 14px }
+  .result-panel { min-height: 355px; scroll-margin-top: 14px }
+  .tagline { display: none }
+  h2 { font-size: 21px }
+  .centered { padding-block: 28px }
+}
+@media (max-width: 540px) {
+  .quiet, footer { font-size: 13px }
+  .brand { font-size: 23px; padding-left: 32px; background-size: 25px }
+  .panel { padding: 15px }
+  .task { gap: 9px }
+  .task .avatar { width: 32px; height: 32px }
+  .result-panel .panel-title { flex-direction: column; align-items: start }
+  .panel-title .action { font-size: 13px }
+  .panel-title button.action, .action button { padding: 6px; gap: 4px }
+  .editor-info { font-size: 12px }
+  textarea { padding: 12px }
+}

@@ -90,9 +90,10 @@ button.action:enabled:hover, .action button:hover, .options button:hover { backg
   margin-block: 30px;
 }
 .panel {
+  --panel-padding: clamp(18px, 2vw, 28px);
   display: flex;
   flex-direction: column;
-  padding: clamp(18px, 2vw, 28px);
+  padding: var(--panel-padding);
   border: 1px solid var(--line);
   border-radius: 16px;
   background: white;
@@ -171,7 +172,14 @@ hr { margin-top: 25px; border-color: var(--line) }
   .notice { grid-template-columns: auto 1fr; padding-bottom: 6px }
   .notice button { grid-column: 2; justify-self: start; min-height: 40px }
 }
-.task { display: flex; gap: 15px; align-items: center; padding: 18px 0; transition: background-color .15s }
+.task {
+  display: flex;
+  gap: 15px;
+  align-items: center;
+  margin-inline: calc(-1 * var(--panel-padding));
+  padding: 18px var(--panel-padding);
+  transition: background-color .15s;
+}
 .task + .task { border-top: 1px solid var(--line) }
 .task:last-child { padding-bottom: 4px }
 @media (hover: hover) {
@@ -242,7 +250,7 @@ div.shimmer { height: 15px; border-radius: 10px }
 @media (max-width: 540px) {
   .quiet { font-size: 13px }
   .brand { font-size: 23px; padding-left: 32px; background-size: 25px }
-  .panel { padding: 15px }
+  .panel { --panel-padding: 15px }
   .task { gap: 9px }
   .task .avatar { width: 32px; height: 32px }
   .result-panel .panel-title { flex-direction: column; align-items: start }

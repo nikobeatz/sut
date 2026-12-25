@@ -107,6 +107,32 @@ describe("analysis endpoint", () => {
     expect(parseAnalysis(JSON.stringify(data), text)).toEqual(data)
   })
 
+  it("restores a unique correction from the same speaker without borrowing an earlier date", () => {
+    const correction = "Иванова: Решим позже. По макету поправка — сдам к 12 апреля."
+    const text = "Иванова: Макет сделаю к 10 апреля.\nПавел: А буклеты?\n" + correction
+    const data = {
+      summary: "Срок подготовки макета изменили.",
+      tasks: [{
+        ...task, assignee: "Иванова", dueDate: "к 12 апреля",
+        sourceQuote: "Иванова: По макету поправка — сдам к 12 апреля.",
+      }],
+    }
+    expect(parseAnalysis(JSON.stringify(data), text)).toMatchObject({
+      tasks: [{ assignee: "Иванова", dueDate: "к 12 апреля", sourceQuote: correction }],
+    })
+  })
+
+  it.each([
+    "Борис: Хорошо. Я подготовлю макет.",
+    "Аня: Я не уверена, что Я подготовлю макет.",
+    "Аня: Хорошо. Я подготовлю макет.\nАня: Решено. Я подготовлю макет.",
+  ])("rejects a wrong speaker, mid-sentence omission or ambiguous quote: %s", text => {
+    const data = { summary: "Обсудили макет.", tasks: [{ ...task, sourceQuote: "Аня: Я подготовлю макет." }] }
+    expect(parseAnalysis(JSON.stringify(data), text)).toMatchObject({
+      tasks: [{ assignee: null, sourceQuote: null }],
+    })
+  })
+
   it.each(["Борис подготовит макет.", "Макет нужен до среды."])(
     "rejects a summary repeating an invented field: %s", async summary => {
       mockModel(JSON.stringify({

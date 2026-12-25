@@ -1,6 +1,7 @@
 import { z } from "zod"
 
 export const MAX_LENGTH = 20_000
+export const MAX_QUOTE_LENGTH = 900
 export const requestSchema = z.strictObject({
   transcript: z.string().trim().min(1).max(MAX_LENGTH),
 })
@@ -10,7 +11,7 @@ const taskSchema = z.strictObject({
   title: field.max(300),
   assignee: field.max(120).nullable(),
   dueDate: field.max(120).nullable(),
-  sourceQuote: field.max(900).nullable(),
+  sourceQuote: field.max(MAX_QUOTE_LENGTH).nullable(),
 })
 
 export const meetingSchema = z.strictObject({

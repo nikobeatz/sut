@@ -181,7 +181,6 @@ hr { margin-top: 25px; border-color: var(--line) }
   transition: background-color .15s;
 }
 .task + .task { border-top: 1px solid var(--line) }
-.task:last-child { padding-bottom: 4px }
 @media (hover: hover) {
   .result-content .task:hover { background-color: #f9f8ff }
 }

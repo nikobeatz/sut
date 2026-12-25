@@ -7,16 +7,18 @@ const instructions = `Ты составляешь итоги встреч на �
 Если отложили выбор исполнителя или срока, само действие остаётся задачей. Если неизвестны оба значения, укажи assignee: null и dueDate: null.
 Исключи завершённые и отменённые действия, отклонённые идеи и предложения без решения. Общая дата релиза сама по себе не задача.
 Для каждого действия независимо определи исполнителя и срок. При изменениях учитывай последнюю согласованную договорённость.
-Резюме — 1–3 предложения об основных договорённостях. Сверь его со списком задач. Упомянутые в резюме поручения должны быть в tasks.
+Резюме — 1–3 предложения об итогах, решениях и общих датах. Не перечисляй исполнителей и сроки отдельных задач в резюме. Если обсуждали только поручения, кратко назови тему работ.
 Если задач нет, верни непустое резюме и tasks: [].
 Для каждой задачи:
 - title: кратко с глагола в инфинитиве, без имени и срока.
-- sourceQuote: минимальный дословный непрерывный фрагмент исходника, включая спикера для фраз от первого лица. По возможности одна реплика. До 900 символов.
+- sourceQuote: кратчайший непрерывный дословный фрагмент с действием и подтверждением его исполнителя и срока. Включай спикера при «я». Не захватывай соседнее поручение или дату релиза. Если срок уточнили следующей репликой, включи обе. До 900 символов.
 - assignee: дословное имя явно назначенного исполнителя или говорящего, если он взял задачу на себя. Если человек только предложил действие, не назначай его. При отсутствии исполнителя укажи null.
 - dueDate: дословный срок именно этой задачи. Сохрани предлоги и относительные даты. Иначе null.
 Никогда не переноси срок выпуска или соседнего поручения на задачу. В тексте «Выпуск в пятницу. Аня подготовит макет, Борис проверит форму» две задачи, у обеих dueDate: null. Пятница относится к резюме.
+«Аня подготовит макет, Борис проверит форму до среды» — срок только у Бориса. «Анна: Нужно обновить каталог, исполнителя выберем позже» — задача без исполнителя. «Макет подготовит Иванова» — сохрани фамилию целиком.
+Для «Лена: Сверю смету. Игорь: Смета нужна к среде. Лена: Успею.» верни assignee «Лена», dueDate «к среде», sourceQuote «Лена: Сверю смету. Игорь: Смета нужна к среде.». Перед ответом убедись, что имя и срок дословно входят в цитату.
 Верни только JSON. Пример для текста «Нужно сверить смету до среды. Исполнителя выберем позже. Ещё договорились обновить каталог. Лев пришлёт фото.»
-{"summary":"Договорились сверить смету до среды, обновить каталог и получить фото от Льва.","tasks":[
+{"summary":"Обсудили сверку сметы и обновление каталога с фотографиями.","tasks":[
 {"title":"Сверить смету","assignee":null,"dueDate":"до среды","sourceQuote":"Нужно сверить смету до среды."},
 {"title":"Обновить каталог","assignee":null,"dueDate":null,"sourceQuote":"Ещё договорились обновить каталог."},
 {"title":"Прислать фото","assignee":"Лев","dueDate":null,"sourceQuote":"Лев пришлёт фото."}]}`
@@ -31,18 +33,31 @@ function normalize(text: string) {
   return text.replace(/\s+/gu, " ").trim()
 }
 
-// Require evidence in the task's own excerpt, not anywhere in the meeting.
+// JavaScript's \b does not recognize Cyrillic word boundaries.
+function containsPhrase(text: string, value: string) {
+  const phrase = normalize(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+  return new RegExp(String.raw`(?<![\p{L}\p{N}])${phrase}(?![\p{L}\p{N}])`, "u").test(text)
+}
+
+// A quote may include a separate sentence announcing the release.
+function supportsDeadline(quote: string, date: string) {
+  const sentences = quote.split(/(?<=[.!?;])\s+/u)
+  const release = /(?:^|:\s*)(?:релиз|выпуск|выпускаем|договорились выпустить)(?=\s|[,:—])/iu
+  return sentences.some(sentence => {
+    if (sentences.length > 1 && release.test(sentence)) return false
+    return containsPhrase(sentence, date)
+  })
+}
+
 function verifyTask(task: Task, text: string): Task {
   const quote = task.sourceQuote && normalize(task.sourceQuote)
-  const verified = quote && text.includes(quote) ? quote : null
-  const supported = (value: string | null) =>
-    value && verified?.includes(normalize(value)) ? value : null
+  const verified = quote && containsPhrase(text, quote) ? quote : null
 
   return {
     ...task,
     sourceQuote: verified,
-    assignee: supported(task.assignee),
-    dueDate: supported(task.dueDate),
+    assignee: verified && task.assignee && containsPhrase(verified, task.assignee) ? task.assignee : null,
+    dueDate: verified && task.dueDate && supportsDeadline(verified, task.dueDate) ? task.dueDate : null,
   }
 }
 
@@ -57,16 +72,24 @@ export function parseAnalysis(content: string, transcript: string) {
   if (!parsed.success) return null
   if ("status" in parsed.data) return parsed.data
   const text = normalize(transcript)
+  const { summary, tasks } = parsed.data
+  const normalizedSummary = normalize(summary)
+  // Don't publish a summary that repeats an invented task field.
+  for (const { assignee, dueDate } of tasks) {
+    for (const value of [assignee, dueDate]) {
+      if (value && !containsPhrase(text, value) && containsPhrase(normalizedSummary, value)) return null
+    }
+  }
   return {
-    summary: parsed.data.summary,
-    tasks: parsed.data.tasks.map(task => verifyTask(task, text)),
+    summary,
+    tasks: tasks.map(task => verifyTask(task, text)),
   }
 }
 
 const completion = z.object({
   choices: z.array(z.object({
-    finish_reason: z.literal("stop"),
-    message: z.object({ content: z.string() }),
+    finish_reason: z.enum(["stop", "length"]),
+    message: z.object({ content: z.string().nullable() }),
   })).min(1),
 })
 
@@ -91,7 +114,8 @@ export async function analyze(transcript: string, key: string, signal: AbortSign
   })
   if (!response.ok) throw new Error("Provider unavailable")
   const result = completion.safeParse(await response.json().catch(() => null))
-  return result.success
-    ? parseAnalysis(result.data.choices[0].message.content, transcript)
-    : null
+  if (!result.success) return null
+  const choice = result.data.choices[0]
+  if (choice.finish_reason === "length") return { status: "output_too_long" } as const
+  return parseAnalysis(choice.message.content ?? "", transcript)
 }

@@ -4,6 +4,7 @@ import { MAX_LENGTH, meetingSchema, type Meeting } from "../lib/meeting"
 const errors: Record<string, string> = {
   INVALID_INPUT: "Введите текст встречи.",
   INPUT_TOO_LONG: "Текст слишком длинный. Разделите его на части.",
+  OUTPUT_TOO_LONG: "Не все итоги поместились в ответ. Разделите расшифровку на части и обработайте их по очереди.",
   IRRELEVANT_INPUT: "Не удалось найти обсуждение. Вставьте расшифровку или рабочие заметки.",
   RATE_LIMITED: "Лимит запросов исчерпан.",
   NOT_CONFIGURED: "Сервис пока не настроен. Для локального запуска добавьте DEEPSEEK_API_KEY в .env.local и перезапустите приложение.",
@@ -76,7 +77,7 @@ export function useMeetingAnalysis() {
         setState({
           kind: "error",
           message: errors[code] ?? errors.SERVICE_UNAVAILABLE,
-          editRequired: ["INVALID_INPUT", "INPUT_TOO_LONG", "IRRELEVANT_INPUT"].includes(code),
+          editRequired: ["INVALID_INPUT", "INPUT_TOO_LONG", "OUTPUT_TOO_LONG", "IRRELEVANT_INPUT"].includes(code),
         })
       } else {
         setState({ kind: "success", result: parsed.data, source: text })

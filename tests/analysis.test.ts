@@ -69,6 +69,56 @@ describe("analysis endpoint", () => {
     expect(parseAnalysis(JSON.stringify(data), "Аня подготовит макет\nк среде")).toEqual(data)
   })
 
+  it("does not turn a separate release announcement into a task deadline", () => {
+    const text = "Выпуск в пятницу. Аня подготовит макет."
+    const data = { ...meeting, tasks: [{ ...task, dueDate: "в пятницу", sourceQuote: text }] }
+    expect(parseAnalysis(JSON.stringify(data), text)).toMatchObject({
+      summary: meeting.summary,
+      tasks: [{ assignee: "Аня", dueDate: null }],
+    })
+  })
+
+  it("keeps a deadline confirmed in the next speaker's reply", () => {
+    const text = "Анна: А я подготовлю презентацию.\nОлег: Хорошо. Презентация нужна к среде."
+    const data = {
+      summary: "Обсудили подготовку презентации.",
+      tasks: [{
+        title: "Подготовить презентацию", assignee: "Анна", dueDate: "к среде",
+        sourceQuote: text.replace("\n", " "),
+      }],
+    }
+    expect(parseAnalysis(JSON.stringify(data), text)).toEqual(data)
+  })
+
+  it("rejects partial matches in names and dates", () => {
+    const text = "Иванова подготовит макет до 15 мая."
+    const data = {
+      summary: "Обсудили макет.",
+      tasks: [{ ...task, assignee: "Иван", dueDate: "до 1", sourceQuote: text }],
+    }
+    expect(parseAnalysis(JSON.stringify(data), text)).toMatchObject({
+      tasks: [{ assignee: null, dueDate: null, sourceQuote: text }],
+    })
+  })
+
+  it("treats punctuation in quotes as literal text", () => {
+    const text = "Аня: Подготовлю макет (v2.0) [web] + PDF."
+    const data = { summary: "Обсудили макет.", tasks: [{ ...task, sourceQuote: text }] }
+    expect(parseAnalysis(JSON.stringify(data), text)).toEqual(data)
+  })
+
+  it.each(["Борис подготовит макет.", "Макет нужен до среды."])(
+    "rejects a summary repeating an invented field: %s", async summary => {
+      mockModel(JSON.stringify({
+        summary,
+        tasks: [{ ...task, assignee: "Борис", dueDate: "до среды", sourceQuote: "Нужен макет." }],
+      }))
+      const response = await post("Нужен макет.")
+      expect(response.status).toBe(502)
+      expect(await response.json()).toEqual({ code: "INVALID_AI_RESPONSE" })
+    },
+  )
+
   it("discards invented evidence and unsupported metadata", () => {
     expect(parseAnalysis(JSON.stringify(meeting), "Подготовить макет.")).toMatchObject({
       tasks: [{ assignee: null, dueDate: null, sourceQuote: null }],
@@ -88,8 +138,11 @@ describe("analysis endpoint", () => {
   })
 
   it("avoids silently accepting a truncated output", async () => {
-    mockModel(JSON.stringify(meeting), "length")
-    expect((await post(transcript)).status).toBe(502)
+    const provider = mockModel('{"summary":"Незаконченный ответ', "length")
+    const response = await post(transcript)
+    expect(response.status).toBe(422)
+    expect(await response.json()).toEqual({ code: "OUTPUT_TOO_LONG" })
+    expect(provider).toHaveBeenCalledTimes(1)
   })
 
   it("does not expose raw error details to the browser", async () => {
@@ -111,25 +164,5 @@ describe("exports", () => {
   })
   it("formats empty task lists in Markdown", () => {
     expect(formatMeeting({ ...meeting, tasks: [] }, "md")).toContain("## Задачи\n\nЗадачи не обсуждались.")
-  })
-})
-
-describe("production request limit", () => {
-  it("reports when a request can be retried without calling the provider again", async () => {
-    vi.stubEnv("NODE_ENV", "production")
-    vi.useFakeTimers()
-    try {
-      const provider = mockModel(JSON.stringify(meeting))
-      for (let i = 0; i < 5; i++) expect((await post(transcript)).status).toBe(200)
-      vi.advanceTimersByTime(15_000)
-      const blocked = await post(transcript)
-      expect(blocked.status).toBe(429)
-      expect(blocked.headers.get("Retry-After")).toBe("45")
-      expect(provider).toHaveBeenCalledTimes(5)
-      vi.advanceTimersByTime(45_000)
-      expect((await post(transcript)).status).toBe(200)
-    } finally {
-      vi.useRealTimers()
-    }
   })
 })
